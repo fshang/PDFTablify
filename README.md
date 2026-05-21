@@ -1,6 +1,6 @@
 # PDFTablify
 
-Parse  PDFs into structured JSON, CSV, or Excel.
+PDFTablify is parse library based on pdfplumber which can parse  PDFs into structured JSON, CSV, or Excel.
 
 ## Features
 
