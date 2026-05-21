@@ -1,6 +1,6 @@
 # PDFTablify
 
-Parse text-based PDFs exported from Excel into structured JSON, CSV, or Excel.
+Parse  PDFs into structured JSON, CSV, or Excel.
 
 ## Features
 
@@ -11,10 +11,6 @@ Parse text-based PDFs exported from Excel into structured JSON, CSV, or Excel.
 - **Multi-strategy table extraction** — uses pdfplumber's `extract_tables()` with fallback strategies, then char-position-based splitting as last resort
 - **Auto-splitting by empty rows** — single PDF page can contain multiple tables separated by blank lines; each is parsed independently
 - **Position-aware column detection** — for PDFs without clear visual table borders, falls back to character-level x-position analysis to detect column boundaries
-- **Clean output** — no metadata fields (`_type`, `_title`) in result; no empty-string keys
-- **Multiple output formats** — JSON, Excel (`.xlsx`), CSV
-- **CLI tool** — quick command-line usage
-- **Configurable** — page range, password, detection toggles
 
 ## Installation
 
@@ -112,7 +108,6 @@ Detection runs in this priority order:
 - **Title tables**: `[{"Title_Col1": "val1", "Title_Col2": "val2"}, ...]`
 - **KV tables**: `[{"key1": "val1", "key2": "val2", ...}]`
 
-No `_type` or `_title` metadata fields are included. Empty-string keys are filtered out.
 
 ## Output Examples
 
@@ -161,9 +156,6 @@ PDFTablify/
 │   └── pdf_tablify_cli.py  # CLI entry point
 ├── examples/
 │   ├── run_example.py              # Demo: run all 5 test PDFs
-│   ├── generate_sample_xlsx.py     # Sample Excel generator
-│   ├── generate_complex_sample.py  # Complex multi-table sample generator
-│   ├── output_*.json / .csv        # Generated test outputs
 │   ├── sample_header_table.pdf     # Test: standard header table
 │   ├── sample_title_table.pdf      # Test: title + header + data
 │   ├── sample_kv_table.pdf         # Test: key-value pairs
