@@ -59,6 +59,18 @@ def test_complex_report():
     return data
 
 
+def test_multi_column_kv():
+    pdf = EXAMPLES_DIR / "multi_column_data.pdf"
+    out = EXAMPLES_DIR / "output_multi_column_kv"
+    print(f"\n{'='*60}")
+    print(f"6. multi_column_data.pdf  (multi-column key-value)")
+    print(f"{'='*60}")
+    data = parse_pdf_to_json(str(pdf))
+    _report(data)
+    _export_all(data, out)
+    return data
+
+
 def test_complex_report_whitline():
     pdf = EXAMPLES_DIR / "sample_complex_report_whitline.pdf"
     out = EXAMPLES_DIR / "output_complex_report_whitline"
@@ -101,9 +113,10 @@ def main():
     test_kv_table()
     test_complex_report()
     test_complex_report_whitline()
+    test_multi_column_kv()
 
     print(f"\n{'='*60}")
-    print("All tests completed. Output files in examples/")
+    print("All 6 tests completed. Output files in examples/")
     print(f"{'='*60}")
 
 

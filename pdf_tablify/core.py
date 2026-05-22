@@ -1,11 +1,17 @@
 """Main logic: open PDF, extract tables, detect type, and parse."""
 
+import re
 from typing import Any, List
 
 import pdfplumber
 
 from .config import Config
-from .parser import HeaderTableParser, TitleTableParser, KeyValueParser
+from .parser import (
+    HeaderTableParser,
+    KeyValueParser,
+    MultiColumnKeyValueParser,
+    TitleTableParser,
+)
 from .utils import (
     clean_table_row,
     detect_column_boundaries,
@@ -157,6 +163,94 @@ def _resolve_pages(pages, page_range: str | None):
     return [pages[i] for i in indices if 0 <= i < len(pages)]
 
 
+def _score_keyness(text: str) -> float:
+    """Higher score = more key-like, for relative comparison within a pair."""
+    t = text.strip()
+    if not t:
+        return -999.0
+
+    score = 0.0
+
+    if t.isdigit():
+        score -= 3.0
+    elif re.match(r'^[\d,.\-]+$', t):
+        score -= 2.0
+    if re.match(r'\d{1,4}[/\-]\d{1,2}[/\-]\d{1,4}', t):
+        score -= 3.0
+
+    if re.search(r'\d', t):
+        score -= 0.5
+
+    if t.endswith(':'):
+        score += 3.0
+
+    if t[0].isupper():
+        score += 1.0
+    if ' ' in t:
+        score += 1.0
+    if t[0].islower() and any(c.isupper() for c in t[1:]):
+        score += 2.0
+
+    if 2 <= len(t) <= 25:
+        score += 0.5
+    elif len(t) > 50:
+        score -= 1.0
+
+    return score
+
+
+def _is_multi_column_kv(rows: List[List[str]]) -> bool:
+    if not rows or len(rows) < 2:
+        return False
+
+    num_cols = max(len(r) for r in rows)
+    if num_cols < 4 or num_cols % 2 != 0:
+        return False
+
+    normalized = [r + [''] * (num_cols - len(r)) for r in rows]
+    num_pairs = num_cols // 2
+
+    if num_pairs < 2:
+        return False
+
+    first = normalized[0]
+    first_valid_pairs = 0
+    for i in range(0, num_cols, 2):
+        left = first[i].strip()
+        right = first[i + 1].strip()
+        if not left or not right:
+            continue
+        if _score_keyness(left) > _score_keyness(right):
+            first_valid_pairs += 1
+        else:
+            return False
+
+    if first_valid_pairs < 2:
+        return False
+
+    positive_votes = 0
+    total_votes = 0
+
+    for row in normalized:
+        for i in range(0, num_cols, 2):
+            left = row[i].strip()
+            right = row[i + 1].strip()
+            if not left and not right:
+                continue
+            total_votes += 1
+            ls = _score_keyness(left)
+            rs = _score_keyness(right)
+            if ls > rs:
+                positive_votes += 1
+            elif ls < rs:
+                positive_votes -= 1
+
+    if total_votes == 0:
+        return False
+
+    return positive_votes / total_votes > 0.3
+
+
 def _detect_and_parse(rows: List[List[str]], cfg: Config):
     if not rows:
         return "header", []
@@ -190,6 +284,11 @@ def _detect_and_parse(rows: List[List[str]], cfg: Config):
             if result["rows"]:
                 return "title", result
 
+    if cfg.detect_key_value and _is_multi_column_kv(rows):
+        kv = MultiColumnKeyValueParser(rows).parse()
+        if kv:
+            return "multi_column_kv", kv
+
     header_parser = HeaderTableParser(rows)
     return "header", header_parser.parse()
 
@@ -200,6 +299,9 @@ def _finalize(table_type: str, table_data: Any) -> List[dict[str, Any]]:
         for item in table_data:
             merged.update(item)
         return [merged]
+
+    if table_type == "multi_column_kv":
+        return table_data
 
     if table_type == "title":
         title = table_data["_title"]

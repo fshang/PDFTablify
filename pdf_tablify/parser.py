@@ -54,6 +54,24 @@ class TitleTableParser:
         return {"_title": title, "rows": results}
 
 
+class MultiColumnKeyValueParser:
+    """Odd columns are keys, even columns are values (multi-column KV layout)."""
+
+    def __init__(self, rows: list[list[str]]):
+        self.rows = rows
+
+    def parse(self) -> list[dict[str, str]]:
+        result: dict[str, str] = {}
+        for row in self.rows:
+            for i in range(0, len(row), 2):
+                if i + 1 < len(row):
+                    key = row[i].strip().rstrip(":")
+                    value = row[i + 1].strip()
+                    if key:
+                        result[key] = value
+        return [result]
+
+
 class KeyValueParser:
     """Left column is key, right column is value."""
 
